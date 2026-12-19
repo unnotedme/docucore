@@ -3,6 +3,15 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '../auth.jsx'
 import Icon from '../components/Icon.jsx'
 import { Alert } from '../components/ui.jsx'
+import { IS_DEMO } from '../demo/backend.js'
+
+const DEMO_PASSWORD = 'docucore-demo'
+const DEMO_ACCOUNTS = [
+  ['admin@example.edu', 'Administrator', 'Sees everything, manages routing rules'],
+  ['reg1@example.edu', 'Registrar staff', 'Reviews transcripts and enrollment forms'],
+  ['grad1@example.edu', 'Graduate School staff', 'Gets graduate transcripts by rule'],
+  ['ana.torres@student.example.edu', 'Student · Ana Torres', 'Uploads and tracks her own documents'],
+]
 
 export function AuthHero() {
   return (
@@ -45,12 +54,11 @@ export default function Login() {
   useEffect(() => { if (error) errorRef.current?.focus() }, [error])
   if (user) return <Navigate to={from} replace />
 
-  async function submit(e) {
-    e.preventDefault()
+  async function signIn(address, secret) {
     setBusy(true)
     setError('')
     try {
-      await login(email.trim(), password)
+      await login(address.trim(), secret)
       navigate(from, { replace: true })
     } catch (err) {
       setError(err.status === 401 ? 'That email and password don’t match. Check them and try again.' : (err.message || 'Sign-in failed. Try again.'))
@@ -59,6 +67,11 @@ export default function Login() {
       setBusy(false)
     }
   }
+  function submit(e) {
+    e.preventDefault()
+    signIn(email, password)
+  }
+
 
   return (
     <div className="auth">
@@ -93,7 +106,25 @@ export default function Login() {
           <button className="btn btn-primary btn-block" disabled={busy} aria-busy={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
-          <p className="auth-foot">Trouble signing in? Contact your DocuCore administrator.</p>
+          {IS_DEMO ? (
+            <section className="demo-accounts" aria-labelledby="demo-accounts-title">
+              <h2 id="demo-accounts-title">Try a demo account</h2>
+              <p className="muted">Each role sees a different part of DocuCore. Password for all: <code>{DEMO_PASSWORD}</code></p>
+              <ul>
+                {DEMO_ACCOUNTS.map(([address, role, what]) => (
+                  <li key={address}>
+                    <button type="button" className="demo-account" disabled={busy}
+                      onClick={() => { setEmail(address); setPassword(DEMO_PASSWORD); signIn(address, DEMO_PASSWORD) }}>
+                      <span className="demo-role">Sign in as {role}</span>
+                      <span className="demo-what">{what}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <p className="auth-foot">Trouble signing in? Contact your DocuCore administrator.</p>
+          )}
         </form>
       </main>
     </div>

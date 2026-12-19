@@ -1,0 +1,93 @@
+# Every push and pull request: run the backend tests (SQLite and PostgreSQL), build the frontend,
+# and check that the backend still runs in the browser. Pushes to main that pass are deployed to GitHub Pages.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: docucore
+          POSTGRES_PASSWORD: docucore
+          POSTGRES_DB: docucore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docucore" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Run tests
+        env:
+          DOCUCORE_TEST_DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgresql+psycopg://docucore:docucore@localhost:5432/docucore_test' || '' }}
+        run: |
+          if [ -z "$DOCUCORE_TEST_DATABASE_URL" ]; then unset DOCUCORE_TEST_DATABASE_URL; fi
+          pytest -q
+
+  frontend:
+    name: Frontend build and in-browser demo check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build (regular server version)
+        run: npm run build
+      - name: Smoke-test the backend under Pyodide
+        run: npm run demo:smoke
+      - name: Build the GitHub Pages demo
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: npm run build:demo
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: frontend/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

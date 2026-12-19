@@ -33,6 +33,16 @@ DOCUMENT_TYPES = [
     ("ACCOMMODATION", "Accommodation Request", "DSS", "accommodation,disability,medical,doctor,diagnosis", 2, 10),
 ]
 
+# Two reviewers per department (reg1@example.edu, reg2@example.edu, ...), with fictional names.
+STAFF_NAMES = {
+    "REG": ("Riley Morgan", "Sam Patel"),
+    "FIN": ("Jordan Lee", "Priya Shah"),
+    "ADM": ("Casey Nguyen", "Diego Ramirez"),
+    "INTL": ("Mina Haddad", "Tomás Silva"),
+    "DSS": ("Avery Brooks", "Noor Rahman"),
+    "GRAD": ("Elena Fischer", "Marcus Bell"),
+}
+
 STUDENTS = [
     ("S1001", "Ana Torres", "ana.torres@student.example.edu", "Undergraduate"),
     ("S1002", "Ben Okafor", "ben.okafor@student.example.edu", "Graduate"),
@@ -65,8 +75,8 @@ def run() -> None:
 
         db.add(User(email="admin@example.edu", full_name="Alex Admin", password_hash=password, role=Role.ADMIN))
         for code, dept in depts.items():
-            for i in (1, 2):
-                db.add(User(email=f"{code.lower()}{i}@example.edu", full_name=f"{dept.name} Reviewer {i}",
+            for i, name in enumerate(STAFF_NAMES.get(code, (f"{dept.name} Reviewer 1", f"{dept.name} Reviewer 2")), start=1):
+                db.add(User(email=f"{code.lower()}{i}@example.edu", full_name=name,
                             password_hash=password, role=Role.STAFF, department_id=dept.id))
         for s in students:
             db.add(User(email=s.email, full_name=s.full_name, password_hash=password, role=Role.STUDENT, student_id=s.id))

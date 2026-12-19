@@ -24,7 +24,7 @@ async function request(path, { method = 'GET', json, form, raw = false } = {}) {
   const res = await fetch(`/api${path}`, { method, headers, body })
   if (res.status === 401 && path !== '/auth/token') {
     setToken(null)
-    window.location.assign('/login?expired=1')
+    window.location.assign(`${import.meta.env.BASE_URL}login?expired=1`)
   }
   if (!res.ok) {
     let detail = res.statusText

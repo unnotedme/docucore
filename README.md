@@ -5,6 +5,9 @@ documents; DocuCore classifies each one, links it to a student, **routes it auto
 administrative department that handles that type**, and runs it through an approval workflow with full
 version history, audit trail, role-based access and notifications.
 
+**Live demo:** https://unnotedme.github.io/docucore/ runs entirely in your browser. Pick a demo account on the
+sign-in page. Data resets when you reload. See [Live demo and deployment](#live-demo-and-deployment).
+
 **Stack:** Python 3.13+ · FastAPI · SQLAlchemy 2 · PostgreSQL · React 19 · Vite · WCAG 2.2 AA · light/dark themes
 
 ## Features
@@ -91,8 +94,8 @@ All accounts use the password `docucore-demo` (change it with `DOCUCORE_DEMO_PAS
 
 | Email | Role |
 |---|---|
-| `admin@example.edu` | Admin |
-| `reg1@`, `reg2@`, `fin1@`, `adm1@`, `intl1@`, `dss1@`, `dss2@`, `grad1@` … `example.edu` | Staff, one pair per department |
+| `admin@example.edu` | Admin (Alex Admin) |
+| `reg1@`, `reg2@`, `fin1@`, `adm1@`, `intl1@`, `dss1@`, `dss2@`, `grad1@` … `example.edu` | Staff, one pair per department (for example, `reg1@` is Riley Morgan in the Registrar's Office) |
 | `ana.torres@student.example.edu` | Student (Undergraduate) |
 | `ben.okafor@student.example.edu` | Student (Graduate) |
 
@@ -102,10 +105,60 @@ All accounts use the password `docucore-demo` (change it with `DOCUCORE_DEMO_PAS
 cd backend && .venv/bin/pytest
 ```
 
-16 tests cover classification, rule-based routing, triage, multi-approver workflows, request changes then
+17 tests cover classification, rule-based routing, triage, multi-approver workflows, request changes then
 resubmit, version downloads, rerouting, permission isolation, file-type rejection and the audit trail. By
 default they run on SQLite. Set `DOCUCORE_TEST_DATABASE_URL=postgresql+psycopg://…` to run them against
 PostgreSQL.
+
+## Live demo and deployment
+
+GitHub Pages can only serve static files, so the demo runs the **real FastAPI backend inside the visitor's
+browser** with [Pyodide](https://pyodide.org) (Python compiled to WebAssembly):
+
+- A Web Worker ([`frontend/src/demo/worker.js`](frontend/src/demo/worker.js)) loads Pyodide, unpacks
+  `backend/app`, and runs [`frontend/demo/bridge.py`](frontend/demo/bridge.py). That script creates an
+  in-memory SQLite database, seeds the demo data, and serves requests by calling the ASGI app directly.
+- [`frontend/src/demo/backend.js`](frontend/src/demo/backend.js) routes the frontend's `fetch('/api/…')`
+  calls to that worker. Nothing is sent to a server.
+- The same code paths run as in production (classification, routing rules, workflows, audit), so **every
+  backend feature you add shows up in the demo automatically**.
+
+Demo limitations: the first visit downloads Python and its libraries (several MB, cached afterwards), data resets on every reload,
+e-mail is never sent, and demo passwords are public. Pyodide ships its own builds of FastAPI, SQLAlchemy and
+pydantic, which can be a little older than `requirements.txt`. The CI smoke test catches incompatibilities.
+
+### How a change gets deployed
+
+[`.github/workflows/ci-deploy.yml`](.github/workflows/ci-deploy.yml) runs on every push and pull request:
+
+1. Backend tests on SQLite **and** PostgreSQL.
+2. Frontend production build.
+3. `npm run demo:smoke`: boots the backend under Pyodide in Node and checks sign-in, upload,
+   classification, routing and download.
+4. On `main` only, if all of that passes: builds the demo (`npm run build:demo`) and deploys it to Pages.
+
+### Adding a new feature
+
+```bash
+git switch -c feature/my-idea         # work on a branch
+# ...code, then run the checks locally:
+(cd backend && .venv/bin/pytest)
+(cd frontend && npm run build && npm run demo:smoke)
+git push -u origin feature/my-idea    # open a pull request; CI runs on it
+```
+
+Merge the pull request and the live demo updates a minute or two later. If the feature adds a Python
+dependency, also add it to [`frontend/demo/packages.json`](frontend/demo/packages.json): `pypi` for
+pure-Python packages, `pyodide` for compiled ones that Pyodide prebuilds. Compiled packages Pyodide doesn't
+provide can't run in the demo.
+
+To preview the Pages build locally:
+
+```bash
+cd frontend && VITE_BASE=/docucore/ npm run build:demo && VITE_BASE=/docucore/ npx vite preview
+```
+
+Then open http://localhost:4173/docucore/.
 
 ## Project layout
 
@@ -119,7 +172,11 @@ backend/app/
   services/audit.py, notifications.py, storage.py
   routers/             REST endpoints
   seed.py              demo data
-frontend/src/pages/    Dashboard, Documents, DocumentDetail, Upload, Students, Routing, Audit
+frontend/src/pages/    Dashboard, Documents, DocumentDetail, Upload, Students, Routing, Audit,
+                       Settings, Login, Logout
+frontend/src/demo/     in-browser backend for the GitHub Pages demo (worker + fetch bridge)
+frontend/demo/         bridge.py, Pyodide package list, bundle script, smoke test
+.github/workflows/     CI and Pages deployment
 ```
 
 ## Production checklist / next steps

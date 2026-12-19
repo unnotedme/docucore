@@ -15,6 +15,7 @@ import Routing from './pages/Routing.jsx'
 import Settings from './pages/Settings.jsx'
 import Students from './pages/Students.jsx'
 import Upload from './pages/Upload.jsx'
+import { IS_DEMO } from './demo/backend.js'
 
 const DRAWER_QUERY = '(max-width: 900px)'
 const COLLAPSE_KEY = 'docucore.sidebarCollapsed'
@@ -166,7 +167,10 @@ function Shell() {
               <span>DocuCore</span>
             </Link>
           )}
-          <div className="topbar-end"><NotificationBell /></div>
+          <div className="topbar-end">
+            {IS_DEMO && <span className="demo-pill" title="This demo runs in your browser. Reloading the page resets all data.">Demo · resets on reload</span>}
+            <NotificationBell />
+          </div>
         </header>
         <main id="main" className="content" tabIndex={-1}>
           <Routes>

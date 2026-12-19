@@ -10,3 +10,4 @@ frontend/dist/
 *.log
 # local tooling config
 .claude/
+frontend/public/demo/

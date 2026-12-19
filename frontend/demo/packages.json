@@ -1,0 +1,5 @@
+{
+  "_comment": "Python packages the in-browser demo loads. 'pyodide' = prebuilt by Pyodide (needed for compiled ones), 'pypi' = pure-Python wheels installed with micropip. Add new backend dependencies here too; CI's demo smoke test will fail if one is missing.",
+  "pyodide": ["micropip", "pydantic", "fastapi", "sqlalchemy"],
+  "pypi": ["pydantic-settings", "pyjwt", "python-multipart", "email-validator"]
+}
