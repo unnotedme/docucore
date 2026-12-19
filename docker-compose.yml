@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: docucore
+      POSTGRES_PASSWORD: docucore
+      POSTGRES_DB: docucore
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docucore"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      DOCUCORE_DATABASE_URL: postgresql+psycopg://docucore:docucore@db:5432/docucore
+      DOCUCORE_SECRET_KEY: ${DOCUCORE_SECRET_KEY:-replace-this-with-a-long-random-string-before-deploying}
+      DOCUCORE_CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes: [files:/data/storage]
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  files:
