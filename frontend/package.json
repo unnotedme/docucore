@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "demo:bundle": "sh demo/build-bundle.sh",
     "build:demo": "sh demo/build-bundle.sh && VITE_DEMO=1 vite build && cp dist/index.html dist/404.html",
-    "demo:smoke": "node demo/smoke.mjs"
+    "demo:smoke": "node demo/smoke.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
+    "puppeteer-core": "^26.3.0",
     "pyodide": "^314.0.8",
     "vite": "^8.4.4"
   }

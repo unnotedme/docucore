@@ -261,9 +261,18 @@ function Details({ data }) {
   if (!entries.length) return <span className="muted">—</span>
   return entries.map(([k, v]) => (
     <span key={k} style={{ display: 'block' }}>
-      <span className="muted">{k.replace(/_/g, ' ')}:</span> {typeof v === 'object' ? JSON.stringify(v) : String(v)}
+      <span className="muted">{k.replace(/_/g, ' ')}:</span> <DetailValue value={v} />
     </span>
   ))
+}
+
+function DetailValue({ value }) {
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
+  // Checksums are 64 hex characters: show the start, keep the full value for hover and screen readers.
+  if (/^[0-9a-f]{40,}$/i.test(text)) {
+    return <code className="hash" title={text} aria-label={text}>{text.slice(0, 12)}…</code>
+  }
+  return text
 }
 
 function ReviewPanel({ doc, onChanged }) {

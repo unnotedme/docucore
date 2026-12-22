@@ -514,3 +514,5 @@ td.details { max-width: 420px; word-break: break-word; }
 .demo-pill { font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.625rem; border-radius: 999px; white-space: nowrap;
   color: var(--text); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 @media (max-width: 520px) { .demo-pill { display: none; } }
+.nowrap { white-space: nowrap; }
+.hash { font-size: 0.85em; }

@@ -175,3 +175,12 @@ def test_logout_is_audited(client, login):
     assert client.post("/api/auth/logout").status_code == 401
     events = client.get("/api/audit?action=auth.", headers=login("admin@example.edu")).json()
     assert any(e["action"] == "auth.logout" and e["actor_email"] == "reg1@example.edu" for e in events)
+
+
+def test_timestamps_are_sent_as_utc(client, login, upload):
+    # SQLite drops time zones; without the UTCDateTime column type browsers would read these as local time.
+    from datetime import datetime, timedelta
+
+    doc = upload(login(ANA), "Fall 2026 transcript", "official_transcript.pdf").json()
+    for field in ("created_at", "updated_at", "due_at"):
+        assert datetime.fromisoformat(doc[field]).utcoffset() == timedelta(0), field

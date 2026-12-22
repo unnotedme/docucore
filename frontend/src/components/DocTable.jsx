@@ -37,12 +37,12 @@ export default function DocTable({ docs, caption = 'Documents', empty = 'No docu
               </td>
               <td>{d.department?.name ?? '—'}</td>
               <td><StatusBadge status={d.status} /></td>
-              <td>
+              <td className="nowrap">
                 {d.status !== 'in_review' ? <span className="muted">—</span>
                   : isOverdue(d) ? <span className="overdue"><Icon name="clock" size={14} />Overdue · {shortDate(d.due_at)}</span>
                   : shortDate(d.due_at)}
               </td>
-              <td><time dateTime={d.updated_at} title={fmtDate(d.updated_at)}>{shortDate(d.updated_at)}</time></td>
+              <td className="nowrap"><time dateTime={d.updated_at} title={fmtDate(d.updated_at)}>{shortDate(d.updated_at)}</time></td>
             </tr>
           ))}
         </tbody>

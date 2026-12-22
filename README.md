@@ -10,6 +10,13 @@ sign-in page. Data resets when you reload. See [Live demo and deployment](#live-
 
 **Stack:** Python 3.13+ · FastAPI · SQLAlchemy 2 · PostgreSQL · React 19 · Vite · WCAG 2.2 AA · light/dark themes
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img src="docs/screenshots/dashboard.png" alt="DocuCore dashboard for a Registrar's Office reviewer: counts of documents awaiting review, overdue, changes requested, approved and rejected, above a review queue of three documents with their student, department, status and due date.">
+</picture>
+
+More in [Screenshots](#screenshots).
+
 ## Features
 
 | Requirement | How it is implemented |
@@ -105,10 +112,53 @@ All accounts use the password `docucore-demo` (change it with `DOCUCORE_DEMO_PAS
 cd backend && .venv/bin/pytest
 ```
 
-17 tests cover classification, rule-based routing, triage, multi-approver workflows, request changes then
-resubmit, version downloads, rerouting, permission isolation, file-type rejection and the audit trail. By
+18 tests cover classification, rule-based routing, triage, multi-approver workflows, request changes then
+resubmit, version downloads, rerouting, permission isolation, file-type rejection, UTC timestamps and the audit trail. By
 default they run on SQLite. Set `DOCUCORE_TEST_DATABASE_URL=postgresql+psycopg://…` to run them against
 PostgreSQL.
+
+## Screenshots
+
+Sample data, captured with `npm run screenshots` (see [Updating the screenshots](#updating-the-screenshots)).
+
+### A document's journey
+<img src="docs/screenshots/document-detail.png" alt="Detail page for a Form I-20 renewal: a four-step progress bar at In review, details showing it was classified automatically as a visa document and routed to the International Student Office, a review panel with Approve, Request changes and Reject buttons, a version table with two versions and checksums, and a workflow history listing submission, routing, a change request about a missing signature page, and the new signed version.">
+
+The visa form was detected automatically and sent to the International Student Office. The reviewer asked
+for the missing signature page, and the signed copy came back as version 2, which started a new review.
+
+<table>
+  <tr>
+    <td width="50%"><b>All documents</b><br><img src="docs/screenshots/documents.png" alt="Documents list with search and status and department filters, showing documents across Registrar's Office, Admissions, Disability Support Services, International Student Office and Financial Aid with In review, Approved and Rejected badges."></td>
+    <td width="50%"><b>Upload</b><br><img src="docs/screenshots/upload.png" alt="Upload page for a student: file picker, title field and a document type menu set to Detect automatically, with an explanation of how documents are detected, routed and reviewed."></td>
+  </tr>
+  <tr>
+    <td><b>Routing rules and dry run</b> (dark theme)<br><img src="docs/screenshots/routing.png" alt="Routing page in dark theme. A dry run of an official transcript for a graduate student shows it would go to the Graduate School because of the rule Graduate transcripts go to the Graduate School, which is listed below with priority 10."></td>
+    <td><b>Audit trail</b><br><img src="docs/screenshots/audit.png" alt="Audit trail with sign-ins, a document rejection with the reviewer's comment, and an automatic routing event, each with time, actor, event name, details and IP address."></td>
+  </tr>
+  <tr>
+    <td><b>Settings: light, dark or match system</b><br><img src="docs/screenshots/settings.png" alt="Settings page in dark theme with three theme cards, Light, Dark (selected) and Match system, each with a small preview, and the student's account details below."></td>
+    <td><b>Sign in</b><br><img src="docs/screenshots/login.png" alt="Sign-in page: a blue gradient panel with the tagline Every student document, in the right hands, and a sign-in form with email, password, a Show password button and a Sign in button."></td>
+  </tr>
+</table>
+
+<p><b>On a phone</b>, the sidebar becomes a menu that slides in from the left:</p>
+<img src="docs/screenshots/mobile-menu.png" width="280" alt="Phone-sized view with the navigation menu open over the documents page, showing Dashboard, Documents, Upload, Students, Routing and Settings links, the signed-in reviewer, and Sign out.">
+
+### Updating the screenshots
+
+After a UI change, regenerate them from a fresh database so the sample data is the same:
+
+```bash
+rm -f backend/dev.db && (cd backend && DOCUCORE_DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m app.seed \
+  && DOCUCORE_DATABASE_URL=sqlite:///./dev.db .venv/bin/uvicorn app.main:app --port 8000) &
+(cd frontend && npm run dev) &
+cd frontend && npm run screenshots   # writes docs/screenshots/*.png
+```
+
+The script adds sample documents through the API, then drives Google Chrome headless with a throwaway
+profile. Set `CHROME=/path/to/chrome` if it isn't in the standard macOS location, or `WEB=`/`API=` if the
+servers use other ports.
 
 ## Live demo and deployment
 
